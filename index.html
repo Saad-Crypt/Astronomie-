@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AstroScope - Application d'Astronomie</title>
+<style>
+*{font-family:'Segoe UI',Arial,sans-serif;box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0e1a;color:#fff;min-height:100vh}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .5s ease-out}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.planet-card:hover .planet-sphere{animation:float 2s ease-in-out infinite}
+.star-field{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;background-image:radial-gradient(1px 1px at 20px 30px,rgba(255,255,255,.3),transparent),radial-gradient(1px 1px at 40px 70px,rgba(255,255,255,.2),transparent),radial-gradient(1px 1px at 90px 40px,rgba(255,255,255,.3),transparent),radial-gradient(1px 1px at 160px 120px,rgba(255,255,255,.2),transparent),radial-gradient(1px 1px at 230px 80px,rgba(255,255,255,.3),transparent),radial-gradient(1px 1px at 300px 200px,rgba(255,255,255,.2),transparent),radial-gradient(1px 1px at 450px 150px,rgba(255,255,255,.3),transparent),radial-gradient(1px 1px at 550px 300px,rgba(255,255,255,.2),transparent),radial-gradient(1px 1px at 700px 100px,rgba(255,255,255,.3),transparent),radial-gradient(1px 1px at 850px 250px,rgba(255,255,255,.2),transparent),radial-gradient(1px 1px at 950px 400px,rgba(255,255,255,.3),transparent),radial-gradient(1px 1px at 1100px 180px,rgba(255,255,255,.2),transparent),radial-gradient(1px 1px at 1250px 350px,rgba(255,255,255,.3),transparent),radial-gradient(1px 1px at 1400px 100px,rgba(255,255,255,.2),transparent),radial-gradient(2px 2px at 150px 400px,rgba(255,255,255,.4),transparent),radial-gradient(2px 2px at 400px 500px,rgba(255,255,255,.3),transparent),radial-gradient(2px 2px at 650px 450px,rgba(255,255,255,.4),transparent),radial-gradient(2px 2px at 900px 550px,rgba(255,255,255,.3),transparent),radial-gradient(2px 2px at 1150px 600px,rgba(255,255,255,.4),transparent),radial-gradient(2px 2px at 1300px 500px,rgba(255,255,255,.3),transparent)}
+.glass{background:rgba(255,255,255,.03);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+.nav-btn{background:transparent;color:rgba(255,255,255,.6);border:none;cursor:pointer;padding:10px 16px;border-radius:9999px;font-size:14px;font-weight:500;white-space:nowrap;transition:all .3s}
+.nav-btn.active{background:rgba(255,255,255,.1);color:#fff}
+.nav-btn:hover{color:#fff;background:rgba(255,255,255,.05)}
+.hidden{display:none !important}
+.btn-primary{background:linear-gradient(135deg,#f97316,#9333ea);color:#fff;border:none;padding:12px 24px;border-radius:12px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-primary:hover{background:linear-gradient(135deg,#fb923c,#a855f7);transform:translateY(-2px);box-shadow:0 4px 20px rgba(249,115,22,.3)}
+.btn-secondary{background:rgba(255,255,255,.05);color:#fff;border:1px solid rgba(255,255,255,.1);padding:10px 20px;border-radius:10px;cursor:pointer;transition:all .3s}
+.btn-secondary:hover{background:rgba(255,255,255,.1)}
+.btn-secondary:disabled{opacity:.5;cursor:not-allowed}
+.planet-card{cursor:pointer;transition:all .3s}
+.planet-card:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);transform:scale(1.05)}
+.fact-card{transition:all .3s}
+.fact-card:hover{background:rgba(255,255,255,.08);transform:scale(1.02)}
+.quiz-option{cursor:pointer;transition:all .3s;text-align:left;width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);padding:16px;border-radius:12px;color:rgba(255,255,255,.8);margin-bottom:12px;display:flex;align-items:center;gap:12px;font-size:16px}
+.quiz-option:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.quiz-option.correct{background:rgba(34,197,94,.15)!important;border-color:rgba(34,197,94,.5)!important}
+.quiz-option.wrong{background:rgba(239,68,68,.15)!important;border-color:rgba(239,68,68,.5)!important}
+.quiz-option:disabled{cursor:default}
+.option-letter{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+.progress-bar{width:100%;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;margin-bottom:24px}
+.progress-fill{height:100%;background:linear-gradient(90deg,#f97316,#9333ea);border-radius:4px;transition:width .5s}
+.loading-spinner{width:48px;height:48px;border:4px solid rgba(255,165,0,.2);border-top-color:#f97316;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.planet-sphere{border-radius:50%;transition:box-shadow .3s}
+.api-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:20px;color:#fca5a5;text-align:center}
+.api-success{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:12px;padding:12px;color:#86efac;font-size:13px}
+@media(max-width:768px){.nav-container{flex-wrap:wrap;gap:4px}.nav-btn{padding:8px 12px;font-size:12px}.detail-grid{grid-template-columns:1fr!important}.facts-grid{grid-template-columns:1fr!important}.planets-grid{grid-template-columns:repeat(2,1fr)!important}}
+</style>
+</head>
+<body>
+<div class="star-field"></div>
+
+<nav style="position:relative;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:rgba(15,21,37,.9);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.05);position:sticky;top:0;">
+<div style="display:flex;align-items:center;gap:12px;">
+<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#fb923c,#9333ea);display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(255,165,0,.3);">
+<svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+</div>
+<h1 style="font-size:20px;font-weight:800;background:linear-gradient(90deg,#fdba74,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">AstroScope</h1>
+</div>
+<div class="nav-container" style="display:flex;gap:4px;background:rgba(255,255,255,.05);border-radius:9999px;padding:4px;overflow-x:auto;">
+<button onclick="showSection('planets')" id="btn-planets" class="nav-btn active">Planetes</button>
+<button onclick="showSection('solar')" id="btn-solar" class="nav-btn">Systeme Solaire</button>
+<button onclick="showSection('facts')" id="btn-facts" class="nav-btn">Faits</button>
+<button onclick="showSection('apod')" id="btn-apod" class="nav-btn">Image du Jour NASA</button>
+<button onclick="showSection('neo')" id="btn-neo" class="nav-btn">Asteroides</button>
+<button onclick="showSection('quiz')" id="btn-quiz" class="nav-btn">Quiz</button>
+</div>
+</nav>
+
+<!-- SECTION PLANETES -->
+<section id="section-planets" style="position:relative;z-index:10;padding:24px;max-width:1280px;margin:0 auto;">
+<div style="margin-bottom:32px;">
+<h2 style="font-size:30px;font-weight:800;margin-bottom:8px;">Les Planetes du Systeme Solaire</h2>
+<p style="color:rgba(255,255,255,.5);">Cliquez sur une planete pour decouvrir ses secrets cosmiques</p>
+</div>
+<div class="planets-grid" id="planets-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;"></div>
+<div id="planet-detail" class="hidden" style="margin-top:32px;background:rgba(255,255,255,.03);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;">
+<div style="display:flex;flex-direction:column;gap:32px;">
+<div style="display:flex;justify-content:center;align-items:center;flex-shrink:0;">
+<div id="detail-planet-visual" style="width:192px;height:192px;border-radius:50%;box-shadow:0 0 60px rgba(255,255,255,.1);transition:all .5s;"></div>
+</div>
+<div style="flex:1;">
+<h3 id="detail-name" style="font-size:36px;font-weight:800;margin-bottom:8px;"></h3>
+<p id="detail-desc" style="color:rgba(255,255,255,.7);font-size:18px;margin-bottom:24px;line-height:1.6;"></p>
+<div class="detail-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Diametre</div><div id="detail-diameter" style="font-size:20px;font-weight:700;color:#fdba74;"></div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Distance au Soleil</div><div id="detail-distance" style="font-size:20px;font-weight:700;color:#93c5fd;"></div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Masse</div><div id="detail-mass" style="font-size:20px;font-weight:700;color:#c4b5fd;"></div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Temperature</div><div id="detail-temp" style="font-size:20px;font-weight:700;color:#fca5a5;"></div></div>
+</div>
+<div class="detail-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px;">
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Annee</div><div id="detail-year" style="font-size:18px;font-weight:600;color:#86efac;"></div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Lunes</div><div id="detail-moons" style="font-size:18px;font-weight:600;color:#fde047;"></div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Gravite</div><div id="detail-gravity" style="font-size:18px;font-weight:600;color:#67e8f9;"></div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Type</div><div id="detail-type" style="font-size:18px;font-weight:600;color:#f9a8d4;"></div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- SECTION SYSTEME SOLAIRE -->
+<section id="section-solar" class="hidden" style="position:relative;z-index:10;padding:24px;max-width:1280px;margin:0 auto;">
+<div style="margin-bottom:24px;">
+<h2 style="font-size:30px;font-weight:800;margin-bottom:8px;">Vue du Systeme Solaire</h2>
+<p style="color:rgba(255,255,255,.5);">Animation des orbites planetaires (echelle non proportionnelle)</p>
+</div>
+<div style="position:relative;background:#060a14;border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;height:600px;">
+<canvas id="solar-canvas" style="width:100%;height:100%;display:block;"></canvas>
+<div style="position:absolute;bottom:16px;left:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);border-radius:8px;padding:8px 16px;font-size:13px;color:rgba(255,255,255,.7);">
+<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#facc15;margin-right:8px;vertical-align:middle;"></span>Soleil
+<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#9ca3af;margin-left:16px;margin-right:8px;vertical-align:middle;"></span>Rocheuses
+<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fb923c;margin-left:16px;margin-right:8px;vertical-align:middle;"></span>Gazeuses
+<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#22d3ee;margin-left:16px;margin-right:8px;vertical-align:middle;"></span>Glace
+</div>
+<div style="position:absolute;top:16px;right:16px;display:flex;gap:8px;">
+<button onclick="toggleAnimation()" id="play-btn" class="btn-secondary">Pause</button>
+<button onclick="resetAnimation()" class="btn-secondary">Reinitialiser</button>
+<button onclick="speedUp()" id="speed-btn" class="btn-secondary">Vitesse x1</button>
+</div>
+<div style="position:absolute;top:16px;left:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);border-radius:8px;padding:8px 16px;font-size:13px;color:rgba(255,255,255,.5);">
+<span id="time-display">Temps simule : Jour 0</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px;">
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;"><div style="color:#fb923c;font-size:24px;font-weight:800;margin-bottom:4px;">8</div><div style="color:rgba(255,255,255,.5);font-size:14px;">Planetes</div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;"><div style="color:#60a5fa;font-size:24px;font-weight:800;margin-bottom:4px;">~4,6 Mds</div><div style="color:rgba(255,255,255,.5);font-size:14px;">Annees d'age</div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;"><div style="color:#c084fc;font-size:24px;font-weight:800;margin-bottom:4px;">~100 Mds</div><div style="color:rgba(255,255,255,.5);font-size:14px;">Etoiles (Voie Lactee)</div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;"><div style="color:#4ade80;font-size:24px;font-weight:800;margin-bottom:4px;">~93 Mds AL</div><div style="color:rgba(255,255,255,.5);font-size:14px;">Diametre observable</div></div>
+</div>
+</section>
+
+<!-- SECTION FAITS -->
+<section id="section-facts" class="hidden" style="position:relative;z-index:10;padding:24px;max-width:1280px;margin:0 auto;">
+<div style="margin-bottom:32px;">
+<h2 style="font-size:30px;font-weight:800;margin-bottom:8px;">Faits Astronomiques</h2>
+<p style="color:rgba(255,255,255,.5);">Decouvrez des informations fascinantes sur l'univers</p>
+</div>
+<div class="facts-grid" id="facts-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;"></div>
+</section>
+
+<!-- SECTION APOD NASA API -->
+<section id="section-apod" class="hidden" style="position:relative;z-index:10;padding:24px;max-width:1280px;margin:0 auto;">
+<div style="margin-bottom:32px;">
+<h2 style="font-size:30px;font-weight:800;margin-bottom:8px;">Image Astronomique du Jour - NASA</h2>
+<p style="color:rgba(255,255,255,.5);">Images en temps reel depuis l'API officielle de la NASA (APOD)</p>
+</div>
+<div id="apod-api-status" style="margin-bottom:16px;"></div>
+<div style="background:rgba(255,255,255,.03);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;">
+<div id="apod-image-container" style="position:relative;width:100%;min-height:400px;background:#060a14;">
+<img id="apod-image" style="width:100%;max-height:600px;object-fit:cover;display:none;" alt="Image astronomique du jour"/>
+<div id="apod-video" style="display:none;padding:20px;text-align:center;"></div>
+<div id="apod-loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+<div style="text-align:center;">
+<div class="loading-spinner"></div>
+<p style="color:rgba(255,255,255,.5);">Chargement depuis l'API NASA...</p>
+</div>
+</div>
+</div>
+<div style="padding:32px;">
+<h3 id="apod-title" style="font-size:24px;font-weight:700;margin-bottom:12px;"></h3>
+<p id="apod-date" style="color:rgba(255,255,255,.4);font-size:14px;margin-bottom:16px;"></p>
+<p id="apod-explanation" style="color:rgba(255,255,255,.7);line-height:1.7;font-size:16px;"></p>
+<div id="apod-copyright" style="margin-top:12px;color:rgba(255,255,255,.4);font-size:13px;font-style:italic;"></div>
+<div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+<button onclick="loadAPOD('random')" class="btn-primary">Image aleatoire</button>
+<button onclick="loadAPOD('today')" class="btn-secondary">Image d'aujourd'hui</button>
+<a id="apod-hd-link" href="#" target="_blank" class="btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;">HD</a>
+</div>
+</div>
+</div>
+</section>
+
+<!-- SECTION NEO - ASTEROIDES -->
+<section id="section-neo" class="hidden" style="position:relative;z-index:10;padding:24px;max-width:1280px;margin:0 auto;">
+<div style="margin-bottom:32px;">
+<h2 style="font-size:30px;font-weight:800;margin-bottom:8px;">Objets Proches de la Terre (NEO)</h2>
+<p style="color:rgba(255,255,255,.5);">Donnees en temps reel depuis l'API NASA NeoWs</p>
+</div>
+<div id="neo-api-status" style="margin-bottom:16px;"></div>
+<div id="neo-loading" style="text-align:center;padding:40px;">
+<div class="loading-spinner"></div>
+<p style="color:rgba(255,255,255,.5);margin-top:16px;">Chargement des asteroides depuis la NASA...</p>
+</div>
+<div id="neo-content" class="hidden">
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;"><div style="color:#fb923c;font-size:28px;font-weight:800;margin-bottom:4px;" id="neo-count">-</div><div style="color:rgba(255,255,255,.5);font-size:14px;">Asteroides aujourd'hui</div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;"><div style="color:#ef4444;font-size:28px;font-weight:800;margin-bottom:4px;" id="neo-hazard">-</div><div style="color:rgba(255,255,255,.5);font-size:14px;">Potentiellement dangereux</div></div>
+<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;"><div style="color:#60a5fa;font-size:28px;font-weight:800;margin-bottom:4px;" id="neo-largest">-</div><div style="color:rgba(255,255,255,.5);font-size:14px;">Plus grand (km)</div></div>
+</div>
+<h3 style="font-size:20px;font-weight:700;margin-bottom:16px;">Liste des asteroides</h3>
+<div id="neo-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+</div>
+</section>
+
+<!-- SECTION QUIZ -->
+<section id="section-quiz" class="hidden" style="position:relative;z-index:10;padding:24px;max-width:768px;margin:0 auto;">
+<div style="margin-bottom:32px;">
+<h2 style="font-size:30px;font-weight:800;margin-bottom:8px;">Quiz Astronomique</h2>
+<p style="color:rgba(255,255,255,.5);">Testez vos connaissances sur l'espace !</p>
+</div>
+<div id="quiz-container" style="background:rgba(255,255,255,.03);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;">
+<div id="quiz-start">
+<div style="text-align:center;padding:48px 0;">
+<div style="font-size:64px;margin-bottom:24px;">&#128640;</div>
+<h3 style="font-size:24px;font-weight:700;margin-bottom:16px;">Pret pour le decollage ?</h3>
+<p style="color:rgba(255,255,255,.6);margin-bottom:32px;">10 questions pour tester vos connaissances astronomiques</p>
+<button onclick="startQuiz()" class="btn-primary" style="font-size:18px;padding:16px 32px;">Commencer le Quiz</button>
+</div>
+</div>
+<div id="quiz-question" class="hidden">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+<span style="color:rgba(255,255,255,.5);font-size:14px;">Question <span id="q-current">1</span>/10</span>
+<span style="color:#fb923c;font-weight:700;" id="q-score">Score: 0</span>
+</div>
+<div class="progress-bar"><div id="q-progress" class="progress-fill" style="width:10%"></div></div>
+<h3 id="q-text" style="font-size:20px;font-weight:700;margin-bottom:24px;"></h3>
+<div id="q-options"></div>
+</div>
+<div id="quiz-result" class="hidden" style="text-align:center;padding:32px 0;">
+<div id="result-emoji" style="font-size:64px;margin-bottom:16px;"></div>
+<h3 style="font-size:30px;font-weight:800;margin-bottom:8px;">Quiz termine !</h3>
+<p style="color:rgba(255,255,255,.6);margin-bottom:8px;">Votre score : <span id="final-score" style="font-size:24px;font-weight:700;color:#fb923c;"></span> / 10</p>
+<p id="result-message" style="color:rgba(255,255,255,.5);margin-bottom:32px;"></p>
+<button onclick="startQuiz()" class="btn-primary">Rejouer</button>
+</div>
+</div>
+</section>
+
+<script>
+// ===================== DONNEES PLANETES =====================
+var planets=[
+{name:"Mercure",color:"#A5A5A5",gradientFrom:"#9ca3af",gradientTo:"#4b5563",desc:"La planete la plus proche du Soleil et la plus petite du systeme solaire. Sa surface est couverte de crateres, semblable a celle de la Lune. Elle n'a pas d'atmosphere significative et subit des variations de temperature extremes.",diameter:"4 879 km",distance:"57,9 millions km",mass:"3,30 x 10^23 kg",temp:"-173 C a 427 C",year:"88 jours",moons:"0",gravity:"3,7 m/s^2",type:"Planete rocheuse",orbitSpeed:.04,orbitRadius:60,size:3},
+{name:"Venus",color:"#E6B800",gradientFrom:"#facc15",gradientTo:"#ea580c",desc:"La planete la plus chaude du systeme solaire avec une atmosphere dense de dioxyde de carbone creant un effet de serre extreme. Elle tourne dans le sens inverse des autres planetes (rotation retrograde).",diameter:"12 104 km",distance:"108,2 millions km",mass:"4,87 x 10^24 kg",temp:"462 C (moyenne)",year:"225 jours",moons:"0",gravity:"8,87 m/s^2",type:"Planete rocheuse",orbitSpeed:.03,orbitRadius:90,size:5},
+{name:"Terre",color:"#4A90D9",gradientFrom:"#60a5fa",gradientTo:"#22c55e",desc:"Notre planete bleue, la seule connue a abriter la vie. Elle possede une atmosphere riche en azote et oxygene, des oceans d'eau liquide et une lune unique qui stabilise son axe de rotation.",diameter:"12 742 km",distance:"149,6 millions km",mass:"5,97 x 10^24 kg",temp:"15 C (moyenne)",year:"365,25 jours",moons:"1 (La Lune)",gravity:"9,81 m/s^2",type:"Planete rocheuse",orbitSpeed:.025,orbitRadius:130,size:5},
+{name:"Mars",color:"#C1440E",gradientFrom:"#ef4444",gradientTo:"#ea580c",desc:"La planete rouge, celebre pour sa couleur due a l'oxyde de fer. Elle abrite le plus grand volcan du systeme solaire, l'Olympus Mons (21 km de haut), et des calottes polaires de glace.",diameter:"6 779 km",distance:"227,9 millions km",mass:"6,42 x 10^23 kg",temp:"-63 C (moyenne)",year:"687 jours",moons:"2 (Phobos, Deimos)",gravity:"3,71 m/s^2",type:"Planete rocheuse",orbitSpeed:.02,orbitRadius:170,size:4},
+{name:"Jupiter",color:"#D4A373",gradientFrom:"#fdba74",gradientTo:"#d97706",desc:"La plus grande planete du systeme solaire, une geante gazeuse avec la Grande Tache Rouge, une tempete plus grande que la Terre qui dure depuis au moins 400 ans. Elle possede 95 lunes connues.",diameter:"139 820 km",distance:"778,5 millions km",mass:"1,90 x 10^27 kg",temp:"-108 C (moyenne)",year:"11,9 annees",moons:"95",gravity:"24,79 m/s^2",type:"Geante gazeuse",orbitSpeed:.013,orbitRadius:240,size:14},
+{name:"Saturne",color:"#F4D03F",gradientFrom:"#fde047",gradientTo:"#f59e0b",desc:"Celebre pour ses magnifiques anneaux composes de milliards de particules de glace et de roche. C'est une geante gazeuse moins dense que l'eau. Ses anneaux s'etendent sur 282 000 km.",diameter:"116 460 km",distance:"1,43 milliards km",mass:"5,68 x 10^26 kg",temp:"-139 C (moyenne)",year:"29,5 annees",moons:"146",gravity:"10,44 m/s^2",type:"Geante gazeuse",orbitSpeed:.009,orbitRadius:320,size:12,hasRings:true},
+{name:"Uranus",color:"#7DE3F4",gradientFrom:"#67e8f9",gradientTo:"#3b82f6",desc:"Une geante de glace qui tourne sur le cote, avec un axe d'inclinaison de 98 degres. Son atmosphere contient du methane qui lui donne sa couleur bleu-vert. Elle possede 13 anneaux fins et 27 lunes.",diameter:"50 724 km",distance:"2,87 milliards km",mass:"8,68 x 10^25 kg",temp:"-197 C (moyenne)",year:"84 annees",moons:"27",gravity:"8,69 m/s^2",type:"Geante de glace",orbitSpeed:.006,orbitRadius:400,size:8},
+{name:"Neptune",color:"#3B5CC9",gradientFrom:"#3b82f6",gradientTo:"#4f46e5",desc:"La planete la plus eloignee du Soleil, une geante de glace avec les vents les plus rapides du systeme solaire (jusqu'a 2 100 km/h). Sa couleur bleue profonde vient du methane absorbant la lumiere rouge.",diameter:"49 244 km",distance:"4,50 milliards km",mass:"1,02 x 10^26 kg",temp:"-201 C (moyenne)",year:"165 annees",moons:"16",gravity:"11,15 m/s^2",type:"Geante de glace",orbitSpeed:.005,orbitRadius:480,size:8}
+];
+
+var facts=[
+{icon:"&#9728;",title:"Le Soleil domine tout",desc:"Le Soleil represente 99,86% de la masse totale du systeme solaire. C'est une etoile de type G2V (naine jaune)."},
+{icon:"&#127769;",title:"La Lune s'eloigne",desc:"La Lune s'eloigne de 3,8 cm par an de la Terre. Dans 50 millions d'annees, les eclipses solaires totales n'existeront plus."},
+{icon:"&#129680;",title:"Saturne flotterait",desc:"Saturne flotterait dans l'eau ! Sa densite moyenne (0,687 g/cm3) est inferieure a celle de l'eau (1 g/cm3)."},
+{icon:"&#128308;",title:"Olympus Mons",desc:"Sur Mars se trouve le plus grand volcan du systeme solaire : 21 km de haut et 600 km de diametre a sa base."},
+{icon:"&#11088;",title:"Une seconde d'arc",desc:"C'est l'angle sous lequel on verrait une piece de 1 euro a 4 km de distance. Utilisee pour mesurer les distances stellaires."},
+{icon:"&#127756;",title:"La Voie Lactee",desc:"Contient entre 100 et 400 milliards d'etoiles et mesure environ 100 000 annees-lumiere de diametre."},
+{icon:"&#128640;",title:"Vitesse de la lumiere",desc:"299 792 458 m/s. La lumiere du Soleil met 8 minutes et 20 secondes pour nous atteindre."},
+{icon:"&#127761;",title:"Trou noir supermassif",desc:"Au centre de notre galaxie (Sagittarius A*) se trouve un trou noir de 4 millions de masses solaires."},
+{icon:"&#127757;",title:"La Terre n'est pas ronde",desc:"C'est un geoide : aplatie aux poles et renflee a l'equateur d'environ 43 km."},
+{icon:"&#127776;",title:"Etoiles filantes",desc:"Ce ne sont pas des etoiles mais des grains de poussiere interplanetaire brulant dans l'atmosphere a 60 km/s."},
+{icon:"&#128301;",title:"JWST",desc:"Le telescope James Webb peut voir 13,5 milliards d'annees en arriere, presque jusqu'au Big Bang."},
+{icon:"&#127754;",title:"L'eau dans l'espace",desc:"Il y a plus d'eau sur Europe (lune de Jupiter) que dans tous les oceans de la Terre reunis."}
+];
+
+var quizQuestions=[
+{q:"Quelle est la planete la plus proche du Soleil ?",options:["Venus","Mercure","Mars","Terre"],answer:1},
+{q:"Quelle planete est connue comme la 'planete rouge' ?",options:["Jupiter","Saturne","Mars","Neptune"],answer:2},
+{q:"Combien de lunes possede Jupiter ?",options:["79","95","146","27"],answer:1},
+{q:"Quelle planete a des anneaux visibles ?",options:["Jupiter","Uranus","Saturne","Toutes ces reponses"],answer:3},
+{q:"Quelle est la plus grande planete du systeme solaire ?",options:["Saturne","Neptune","Jupiter","Uranus"],answer:2},
+{q:"Combien de temps la lumiere du Soleil met-elle pour atteindre la Terre ?",options:["1 minute","8 minutes 20 secondes","1 heure","1 jour"],answer:1},
+{q:"Quelle planete tourne sur le cote ?",options:["Uranus","Venus","Neptune","Mercure"],answer:0},
+{q:"Quel est le nom du trou noir au centre de la Voie Lactee ?",options:["Cygnus X-1","Sagittarius A*","M87*","Andromede"],answer:1},
+{q:"Quelle planete est moins dense que l'eau ?",options:["Jupiter","Saturne","Uranus","Neptune"],answer:1},
+{q:"Quel est l'age approximatif du systeme solaire ?",options:["1 milliard d'annees","4,6 milliards d'annees","10 milliards d'annees","13,8 milliards d'annees"],answer:1}
+];
+
+// ===================== NAVIGATION =====================
+function showSection(section){
+var sections=['planets','solar','facts','apod','neo','quiz'];
+for(var i=0;i<sections.length;i++){
+var s=sections[i];
+document.getElementById('section-'+s).classList.add('hidden');
+document.getElementById('btn-'+s).classList.remove('active');
+}
+document.getElementById('section-'+section).classList.remove('hidden');
+document.getElementById('btn-'+section).classList.add('active');
+if(section==='solar'){setTimeout(function(){initSolarSystem()},100)}
+if(section==='apod'){loadAPOD('today')}
+if(section==='neo'){loadNEO()}
+}
+
+// ===================== PLANETES =====================
+function renderPlanets(){
+var grid=document.getElementById('planets-grid');
+var html='';
+for(var i=0;i<planets.length;i++){
+var p=planets[i];
+html+='<div class="planet-card" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px;" onclick="showPlanetDetail('+i+')">'+
+'<div style="display:flex;flex-direction:column;align-items:center;">'+
+'<div class="planet-sphere" style="width:80px;height:80px;background:linear-gradient(135deg,'+p.gradientFrom+','+p.gradientTo+');box-shadow:0 0 30px '+p.color+'40;margin-bottom:16px;"></div>'+
+'<h3 style="font-size:18px;font-weight:700;">'+p.name+'</h3>'+
+'<p style="color:rgba(255,255,255,.4);font-size:12px;margin-top:4px;">'+p.type+'</p>'+
+'</div></div>';
+}
+grid.innerHTML=html;
+}
+
+function showPlanetDetail(index){
+var p=planets[index];
+document.getElementById('planet-detail').classList.remove('hidden');
+document.getElementById('detail-name').textContent=p.name;
+document.getElementById('detail-desc').textContent=p.desc;
+document.getElementById('detail-diameter').textContent=p.diameter;
+document.getElementById('detail-distance').textContent=p.distance;
+document.getElementById('detail-mass').textContent=p.mass;
+document.getElementById('detail-temp').textContent=p.temp;
+document.getElementById('detail-year').textContent=p.year;
+document.getElementById('detail-moons').textContent=p.moons;
+document.getElementById('detail-gravity').textContent=p.gravity;
+document.getElementById('detail-type').textContent=p.type;
+var visual=document.getElementById('detail-planet-visual');
+visual.style.background='linear-gradient(135deg,'+p.gradientFrom+','+p.gradientTo+')';
+visual.style.boxShadow='0 0 60px '+p.color+'50';
+document.getElementById('planet-detail').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function renderFacts(){
+var grid=document.getElementById('facts-grid');
+var html='';
+for(var i=0;i<facts.length;i++){
+var f=facts[i];
+html+='<div class="fact-card" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:24px;">'+
+'<div style="font-size:40px;margin-bottom:16px;">'+f.icon+'</div>'+
+'<h3 style="font-size:18px;font-weight:700;margin-bottom:8px;">'+f.title+'</h3>'+
+'<p style="color:rgba(255,255,255,.6);font-size:14px;line-height:1.6;">'+f.desc+'</p>'+
+'</div>';
+}
+grid.innerHTML=html;
+}
+
+// ===================== SYSTEME SOLAIRE CANVAS =====================
+var animationId=null;
+var isPlaying=true;
+var speedMultiplier=1;
+var angles=[];
+for(var i=0;i<planets.length;i++){angles.push(Math.random()*Math.PI*2)}
+var simulatedDays=0;
+
+function initSolarSystem(){
+var canvas=document.getElementById('solar-canvas');
+if(!canvas)return;
+var ctx=canvas.getContext('2d');
+var container=canvas.parentElement;
+canvas.width=container.clientWidth;
+canvas.height=container.clientHeight;
+var cx=canvas.width/2;
+var cy=canvas.height/2;
+var scale=Math.min(canvas.width,canvas.height)/1100;
+
+function draw(){
+ctx.fillStyle='#060a14';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+for(var i=0;i<200;i++){
+var sx=((Math.sin(i*12.9898)*43758.5453%1+1)/2*canvas.width);
+var sy=((Math.cos(i*78.233)*43758.5453%1+1)/2*canvas.height);
+if(sx<0)sx+=canvas.width;
+if(sy<0)sy+=canvas.height;
+var brightness=((Math.sin(i*3.14)+1)/2*.8+.2);
+ctx.fillStyle='rgba(255,255,255,'+(brightness*.5)+')';
+ctx.beginPath();
+ctx.arc(sx,sy,brightness*1.5,0,Math.PI*2);
+ctx.fill();
+}
+
+var sunGradient=ctx.createRadialGradient(cx,cy,0,cx,cy,30*scale);
+sunGradient.addColorStop(0,'#FFF5E0');
+sunGradient.addColorStop(.2,'#FFD700');
+sunGradient.addColorStop(.5,'#FF8C00');
+sunGradient.addColorStop(1,'rgba(255,140,0,0)');
+ctx.fillStyle=sunGradient;
+ctx.beginPath();
+ctx.arc(cx,cy,30*scale,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle='#FFD700';
+ctx.beginPath();
+ctx.arc(cx,cy,14*scale,0,Math.PI*2);
+ctx.fill();
+
+for(var i=0;i<planets.length;i++){
+var p=planets[i];
+var r=p.orbitRadius*scale;
+ctx.strokeStyle='rgba(255,255,255,.06)';
+ctx.lineWidth=1;
+ctx.beginPath();
+ctx.arc(cx,cy,r,0,Math.PI*2);
+ctx.stroke();
+
+var px=cx+Math.cos(angles[i])*r;
+var py=cy+Math.sin(angles[i])*r;
+var planetSize=p.size*scale;
+
+var glow=ctx.createRadialGradient(px,py,0,px,py,planetSize*4);
+glow.addColorStop(0,p.color+'30');
+glow.addColorStop(1,'transparent');
+ctx.fillStyle=glow;
+ctx.beginPath();
+ctx.arc(px,py,planetSize*4,0,Math.PI*2);
+ctx.fill();
+
+var planetGrad=ctx.createRadialGradient(px-planetSize*.3,py-planetSize*.3,0,px,py,planetSize);
+planetGrad.addColorStop(0,lightenColor(p.color,40));
+planetGrad.addColorStop(.5,p.color);
+planetGrad.addColorStop(1,darkenColor(p.color,30));
+ctx.fillStyle=planetGrad;
+ctx.beginPath();
+ctx.arc(px,py,planetSize,0,Math.PI*2);
+ctx.fill();
+
+if(p.hasRings){
+ctx.save();
+ctx.translate(px,py);
+ctx.rotate(angles[i]*.5);
+ctx.strokeStyle='rgba(244,208,63,.4)';
+ctx.lineWidth=planetSize*.3;
+ctx.beginPath();
+ctx.ellipse(0,0,planetSize*2.2,planetSize*.6,0,0,Math.PI*2);
+ctx.stroke();
+ctx.strokeStyle='rgba(244,208,63,.2)';
+ctx.lineWidth=planetSize*.15;
+ctx.beginPath();
+ctx.ellipse(0,0,planetSize*2.8,planetSize*.8,0,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+}
+
+ctx.fillStyle='rgba(255,255,255,.6)';
+var fontSize=Math.max(10,11*scale);
+ctx.font='bold '+fontSize+'px Arial, sans-serif';
+ctx.textAlign='center';
+ctx.fillText(p.name,px,py+planetSize+18);
+
+if(isPlaying){angles[i]+=p.orbitSpeed*.5*speedMultiplier}
+}
+
+if(isPlaying){
+simulatedDays+=.5*speedMultiplier;
+document.getElementById('time-display').textContent='Temps simule : Jour '+Math.floor(simulatedDays);
+}
+animationId=requestAnimationFrame(draw);
+}
+
+if(animationId)cancelAnimationFrame(animationId);
+draw();
+}
+
+function lightenColor(hex,percent){
+var num=parseInt(hex.replace('#',''),16);
+var amt=Math.round(2.55*percent);
+var R=Math.min(255,(num>>16)+amt);
+var G=Math.min(255,((num>>8)&255)+amt);
+var B=Math.min(255,(num&255)+amt);
+return'#'+(0x1000000+R*65536+G*256+B).toString(16).slice(1);
+}
+
+function darkenColor(hex,percent){
+var num=parseInt(hex.replace('#',''),16);
+var amt=Math.round(2.55*percent);
+var R=Math.max(0,(num>>16)-amt);
+var G=Math.max(0,((num>>8)&255)-amt);
+var B=Math.max(0,(num&255)-amt);
+return'#'+(0x1000000+R*65536+G*256+B).toString(16).slice(1);
+}
+
+function toggleAnimation(){isPlaying=!isPlaying;document.getElementById('play-btn').textContent=isPlaying?'Pause':'Lecture'}
+function resetAnimation(){for(var i=0;i<planets.length;i++){angles[i]=Math.random()*Math.PI*2}simulatedDays=0}
+function speedUp(){
+var speeds=[1,5,20,100];
+var currentIdx=-1;
+for(var i=0;i<speeds.length;i++){if(speeds[i]===speedMultiplier){currentIdx=i;break}}
+speedMultiplier=speeds[(currentIdx+1)%speeds.length];
+document.getElementById('speed-btn').textContent='Vitesse x'+speedMultiplier;
+}
+
+// ===================== NASA APOD API =====================
+function loadAPOD(type){
+var img=document.getElementById('apod-image');
+var video=document.getElementById('apod-video');
+var loading=document.getElementById('apod-loading');
+var title=document.getElementById('apod-title');
+var date=document.getElementById('apod-date');
+var explanation=document.getElementById('apod-explanation');
+var copyright=document.getElementById('apod-copyright');
+var hdLink=document.getElementById('apod-hd-link');
+var statusDiv=document.getElementById('apod-api-status');
+
+loading.style.display='flex';
+img.style.display='none';
+video.style.display='none';
+statusDiv.innerHTML='';
+
+var url='https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY';
+if(type==='random'){
+url+='&count=1';
+}else{
+var today=new Date();
+var yyyy=today.getFullYear();
+var mm=String(today.getMonth()+1).padStart(2,'0');
+var dd=String(today.getDate()).padStart(2,'0');
+url+='&date='+yyyy+'-'+mm+'-'+dd;
+}
+
+fetch(url)
+.then(function(response){
+if(!response.ok)throw new Error('Erreur HTTP '+response.status);
+return response.json();
+})
+.then(function(data){
+var item=Array.isArray(data)?data[0]:data;
+
+loading.style.display='none';
+title.textContent=item.title;
+date.textContent=item.date;
+explanation.textContent=item.explanation;
+copyright.textContent=item.copyright?'Copyright: '+item.copyright:'';
+
+if(item.media_type==='video'){
+video.style.display='block';
+video.innerHTML='<iframe width="100%" height="400" src="'+item.url+'" frameborder="0" allowfullscreen style="border-radius:12px;"></iframe>';
+img.style.display='none';
+hdLink.style.display='none';
+}else{
+img.style.display='block';
+img.src=item.url;
+video.style.display='none';
+hdLink.style.display='inline-flex';
+hdLink.href=item.hdurl||item.url;
+}
+
+statusDiv.innerHTML='<div class="api-success">&#9989; Donnees chargees depuis l\'API NASA</div>';
+})
+.catch(function(error){
+loading.style.display='none';
+statusDiv.innerHTML='<div class="api-error">&#9888; Erreur API NASA: '+error.message+'<br>Verifiez votre connexion internet ou reessayez plus tard.</div>';
+console.error('APOD Error:',error);
+});
+}
+
+// ===================== NASA NEO API =====================
+function loadNEO(){
+var loading=document.getElementById('neo-loading');
+var content=document.getElementById('neo-content');
+var statusDiv=document.getElementById('neo-api-status');
+
+loading.style.display='block';
+content.classList.add('hidden');
+statusDiv.innerHTML='';
+
+var today=new Date();
+var yyyy=today.getFullYear();
+var mm=String(today.getMonth()+1).padStart(2,'0');
+var dd=String(today.getDate()).padStart(2,'0');
+var dateStr=yyyy+'-'+mm+'-'+dd;
+
+var url='https://api.nasa.gov/neo/rest/v1/feed?start_date='+dateStr+'&end_date='+dateStr+'&api_key=DEMO_KEY';
+
+fetch(url)
+.then(function(response){
+if(!response.ok)throw new Error('Erreur HTTP '+response.status);
+return response.json();
+})
+.then(function(data){
+loading.style.display='none';
+content.classList.remove('hidden');
+
+var neos=data.near_earth_objects[dateStr]||[];
+var hazardCount=0;
+var largest=0;
+
+for(var i=0;i<neos.length;i++){
+if(neos[i].is_potentially_hazardous_asteroid)hazardCount++;
+var diam=neos[i].estimated_diameter.kilometers.estimated_diameter_max;
+if(diam>largest)largest=diam;
+}
+
+document.getElementById('neo-count').textContent=neos.length;
+document.getElementById('neo-hazard').textContent=hazardCount;
+document.getElementById('neo-largest').textContent=largest.toFixed(3);
+
+var listHtml='';
+for(var i=0;i<Math.min(neos.length,10);i++){
+var neo=neos[i];
+var diam=neo.estimated_diameter.kilometers.estimated_diameter_max;
+var miss=parseFloat(neo.close_approach_data[0].miss_distance.kilometers).toLocaleString('fr-FR');
+var velocity=parseFloat(neo.close_approach_data[0].relative_velocity.kilometers_per_hour).toFixed(0);
+var hazard=neo.is_potentially_hazardous_asteroid;
+
+listHtml+='<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;display:flex;justify-content:space-between;align-items:center;">'+
+'<div>'+
+'<h4 style="font-size:16px;font-weight:700;margin-bottom:4px;">'+neo.name+'</h4>'+
+'<p style="color:rgba(255,255,255,.5);font-size:13px;">Diametre: '+diam.toFixed(3)+' km | Distance: '+miss+' km | Vitesse: '+velocity+' km/h</p>'+
+'</div>'+
+'<span style="padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;'+(hazard?'background:rgba(239,68,68,.2);color:#fca5a5;':'background:rgba(34,197,94,.2);color:#86efac;')+'">'+(hazard?'DANGEREUX':'SUR')+'</span>'+
+'</div>';
+}
+
+document.getElementById('neo-list').innerHTML=listHtml;
+statusDiv.innerHTML='<div class="api-success">&#9989; Donnees NEO chargees depuis l\'API NASA</div>';
+})
+.catch(function(error){
+loading.style.display='none';
+statusDiv.innerHTML='<div class="api-error">&#9888; Erreur API NASA NEO: '+error.message+'<br>Verifiez votre connexion internet ou reessayez plus tard.</div>';
+console.error('NEO Error:',error);
+});
+}
+
+// ===================== QUIZ =====================
+var currentQuestion=0;
+var quizScore=0;
+var shuffledQuestions=[];
+
+function startQuiz(){
+currentQuestion=0;
+quizScore=0;
+shuffledQuestions=[];
+for(var i=0;i<quizQuestions.length;i++){shuffledQuestions.push(quizQuestions[i])}
+for(var i=shuffledQuestions.length-1;i>0;i--){
+var j=Math.floor(Math.random()*(i+1));
+var temp=shuffledQuestions[i];
+shuffledQuestions[i]=shuffledQuestions[j];
+shuffledQuestions[j]=temp;
+}
+document.getElementById('quiz-start').classList.add('hidden');
+document.getElementById('quiz-result').classList.add('hidden');
+document.getElementById('quiz-question').classList.remove('hidden');
+showQuestion();
+}
+
+function showQuestion(){
+var q=shuffledQuestions[currentQuestion];
+document.getElementById('q-current').textContent=currentQuestion+1;
+document.getElementById('q-score').textContent='Score: '+quizScore;
+document.getElementById('q-progress').style.width=((currentQuestion/10)*100)+'%';
+document.getElementById('q-text').textContent=q.q;
+var optionsDiv=document.getElementById('q-options');
+var html='';
+for(var i=0;i<q.options.length;i++){
+html+='<button class="quiz-option" onclick="answerQuestion('+i+')">'+
+'<span class="option-letter">'+String.fromCharCode(65+i)+'</span>'+
+'<span>'+q.options[i]+'</span>'+
+'</button>';
+}
+optionsDiv.innerHTML=html;
+}
+
+function answerQuestion(answer){
+var q=shuffledQuestions[currentQuestion];
+var buttons=document.getElementById('q-options').children;
+if(answer===q.answer){
+quizScore++;
+buttons[answer].classList.remove('quiz-option');
+buttons[answer].classList.add('correct');
+buttons[answer].innerHTML+=' &#9989;';
+}else{
+buttons[answer].classList.remove('quiz-option');
+buttons[answer].classList.add('wrong');
+buttons[answer].innerHTML+=' &#10060;';
+buttons[q.answer].classList.remove('quiz-option');
+buttons[q.answer].classList.add('correct');
+}
+for(var i=0;i<buttons.length;i++){buttons[i].disabled=true;buttons[i].style.cursor='default'}
+setTimeout(function(){
+currentQuestion++;
+if(currentQuestion<10){showQuestion()}else{showResult()}
+},1500);
+}
+
+function showResult(){
+document.getElementById('quiz-question').classList.add('hidden');
+document.getElementById('quiz-result').classList.remove('hidden');
+document.getElementById('final-score').textContent=quizScore;
+var emoji,message;
+if(quizScore===10){emoji='&#127775;';message='Parfait ! Vous etes un veritable astronaute !'}
+else if(quizScore>=8){emoji='&#128640;';message='Excellent ! Vous connaissez bien l\'univers !'}
+else if(quizScore>=5){emoji='&#127769;';message='Pas mal ! Continuez a explorer l\'espace !'}
+else{emoji='&#9732;';message='Il est temps de reviser vos connaissances astronomiques !'}
+document.getElementById('result-emoji').innerHTML=emoji;
+document.getElementById('result-message').textContent=message;
+}
+
+// ===================== INIT =====================
+renderPlanets();
+renderFacts();
+showSection('planets');
+
+window.addEventListener('resize',function(){
+if(!document.getElementById('section-solar').classList.contains('hidden')){
+if(animationId)cancelAnimationFrame(animationId);
+setTimeout(function(){initSolarSystem()},100);
+}
+});
+</script>
+</body>
+</html>
